@@ -59,6 +59,26 @@ to a 4G/LTE backup connection (still "online", but worth avoiding for a
 cloud LLM call). Adjust the entity IDs to whatever your router/connectivity
 integration exposes.
 
+## Speech engines (1.2.0) — one setting for the whole pipeline
+
+The router also provides a **speech-to-text** and a **text-to-speech** engine,
+both called **Conversation Router**. Put Conversation Router in all three
+fields of a pipeline (conversation agent, speech-to-text, text-to-speech;
+voice "Chosen by Conversation Router") and there is nothing else to set on
+the pipeline: each request is heard and spoken by the engines in the speech
+profile of the rule that is winning when it starts.
+
+- Hearing: when you start speaking, the audio goes to the winning profile's
+  speech-to-text engine, in that profile's language.
+- Speaking: the reply goes to the winning profile's text-to-speech engine,
+  language and voice. Home Assistant's TTS cache is keyed per engine/voice, so
+  a cached reply in one voice is never replayed in another.
+- `stt.conversation_router` and `tts.conversation_router` show the profile and
+  engine currently in use.
+
+Use either this or *managed pipelines* below on a given pipeline, not both:
+a managed pipeline would have its router engines replaced by real ones.
+
 ## Speech profiles (1.1.0)
 
 A conversation agent runs in the middle of an Assist pipeline: by the time

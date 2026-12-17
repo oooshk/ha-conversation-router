@@ -11,21 +11,12 @@ from typing import Literal
 
 from homeassistant.components import conversation
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
-from homeassistant.core import CoreState, HomeAssistant, callback
-from homeassistant.exceptions import TemplateError
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.event import TrackTemplate, async_track_template_result
-from homeassistant.helpers.template import Template
 
 from .const import (
-    CONF_AGENT,
-    CONF_CONDITION,
     CONF_DEFAULT_AGENT,
-    CONF_DEFAULT_SPEECH,
     CONF_PIPELINES,
-    CONF_RULES,
-    CONF_SPEECH,
     CONF_STT_ENGINE,
     CONF_STT_LANGUAGE,
     CONF_TTS_ENGINE,
@@ -126,41 +117,16 @@ class ConversationRouterEntity(conversation.ConversationEntity, conversation.Abs
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
-        if not self._entry.options.get(CONF_PIPELINES):
-            return
-
-        rules = self._entry.options.get(CONF_RULES, [])
-        tracks = [
-            TrackTemplate(Template(r[CONF_CONDITION], self.hass), None)
-            for r in rules
-            if r.get(CONF_CONDITION)
-        ]
-        if tracks:
-            info = async_track_template_result(self.hass, tracks, self._conditions_changed)
-            self.async_on_remove(info.async_remove)
+        self._runtime = self._entry.runtime_data
 
         @callback
-        def _started(_event=None) -> None:
-            self.hass.async_create_task(self._async_sync_pipelines("startup"))
+        def _changed(reason: str) -> None:
+            self.hass.async_create_task(self._async_sync_pipelines(reason))
 
-        if self.hass.state is CoreState.running:
-            _started()
-        else:
-            self.async_on_remove(
-                self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _started)
-            )
-
-    @callback
-    def _conditions_changed(self, event, updates) -> None:
-        self.hass.async_create_task(self._async_sync_pipelines("condition changed"))
+        self.async_on_remove(self._runtime.async_add_listener(_changed))
 
     def _profile_for(self, key: str) -> dict:
-        options = self._entry.options
-        if key == PROFILE_DEFAULT:
-            return dict(options.get(CONF_DEFAULT_SPEECH) or {})
-        rules = options.get(CONF_RULES, [])
-        idx = int(key)
-        return dict(rules[idx].get(CONF_SPEECH) or {}) if idx < len(rules) else {}
+        return self._entry.runtime_data.profile_for(key)
 
     def _profile_label(self, key: str) -> str:
         return "default" if key == PROFILE_DEFAULT else f"rule {int(key) + 1}"
@@ -496,30 +462,4 @@ class ConversationRouterEntity(conversation.ConversationEntity, conversation.Abs
 
     def _active_rule(self) -> tuple[str, str | None]:
         """(profile key, agent): the first rule whose condition is true, else default."""
-        options = self._entry.options
-        rules = options.get(CONF_RULES, [])
-
-        for idx, rule in enumerate(rules):
-            condition = rule.get(CONF_CONDITION)
-            agent = rule.get(CONF_AGENT)
-            if not condition or not agent:
-                continue
-            try:
-                result = Template(condition, self.hass).async_render()
-            except TemplateError as err:
-                _LOGGER.warning(
-                    "Conversation Router: error evaluating condition %r: %s", condition, err
-                )
-                continue
-            if self._truthy(result):
-                return str(idx), agent
-
-        return PROFILE_DEFAULT, options.get(CONF_DEFAULT_AGENT)
-
-    @staticmethod
-    def _truthy(value) -> bool:
-        if isinstance(value, bool):
-            return value
-        if isinstance(value, str):
-            return value.strip().lower() in ("true", "1", "yes", "on")
-        return bool(value)
+        return self._entry.runtime_data.active_rule()

@@ -13,7 +13,16 @@
   "options": {
     "step": {
       "init": {
-        "title": "Conversation Router rules",
+        "title": "Conversation Router",
+        "description": "What would you like to change?",
+        "menu_options": {
+          "routing": "Agents and rules",
+          "pipelines": "Managed pipelines",
+          "speech": "Speech profile for a rule"
+        }
+      },
+      "routing": {
+        "title": "Agents and rules",
         "description": "Rules are checked in order. The first rule whose condition evaluates to true picks the agent used for that request. If no rule matches (or none are set), the default agent is used. Conditions are Jinja templates, e.g. checking whether a connectivity binary_sensor is on or off.",
         "data": {
           "default_agent": "Default agent (used when no rule matches)",
@@ -23,6 +32,42 @@
           "rule2_agent": "Rule 2 agent",
           "rule3_condition": "Rule 3 condition",
           "rule3_agent": "Rule 3 agent"
+        }
+      },
+      "pipelines": {
+        "title": "Managed pipelines",
+        "description": "Tick the Assist pipelines whose speech-to-text and text-to-speech the router should switch to match the rule that is currently winning. Pipelines you leave unticked are never changed. Only tick pipelines that use Conversation Router as their conversation agent.",
+        "data": {
+          "pipelines": "Pipelines to manage"
+        }
+      },
+      "speech": {
+        "title": "Speech profile",
+        "description": "Each rule, and the default, can have its own speech engines and voice. When a different rule starts winning, the managed pipelines ({managed}) are switched to that rule's engines straight away, ready for the next request. A request that is already running keeps the engines it started with.",
+        "data": {
+          "profile": "Which rule"
+        }
+      },
+      "speech_engines": {
+        "title": "Speech engines",
+        "description": "Choose the engines for this rule. Leave both empty and this rule will leave the pipelines exactly as they are.",
+        "data": {
+          "stt_engine": "Speech-to-text (hearing)",
+          "tts_engine": "Text-to-speech (speaking)"
+        }
+      },
+      "speech_languages": {
+        "title": "Languages",
+        "data": {
+          "stt_language": "Speech-to-text language",
+          "tts_language": "Text-to-speech language"
+        }
+      },
+      "speech_voice": {
+        "title": "Voice",
+        "description": "Voices offered by {engine} for {language}.",
+        "data": {
+          "tts_voice": "Voice"
         }
       }
     }

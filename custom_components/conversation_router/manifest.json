@@ -1,13 +1,22 @@
 {
   "domain": "conversation_router",
   "name": "Conversation Router",
-  "codeowners": ["@oooshk"],
+  "after_dependencies": [
+    "assist_pipeline",
+    "stt",
+    "tts"
+  ],
+  "codeowners": [
+    "@oooshk"
+  ],
   "config_flow": true,
-  "dependencies": ["conversation"],
+  "dependencies": [
+    "conversation"
+  ],
   "documentation": "https://github.com/oooshk/ha-conversation-router",
   "integration_type": "service",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/oooshk/ha-conversation-router/issues",
   "requirements": [],
-  "version": "1.0.0"
+  "version": "1.2.0"
 }
